@@ -1133,7 +1133,7 @@
   <div class="modal-card">
     <h3 id="privacyTitle">Kebijakan Privasi</h3>
     <p><strong>Pemrosesan Lokal:</strong> GeoKit.id tidak memiliki server backend yang menerima, menyimpan, atau mencatat file foto, metadata lokasi EXIF, maupun catatan lapangan Anda. Seluruh proses konversi dieksekusi di memori browser perangkat Anda.</p>
-    <p><strong>Peta Dasar (Basemap):</strong> Untuk menampilkan peta jalan dan citra satelit, browser Anda memuat ubin peta (tiles) langsung dari penyedia eksternal seperti CARTO / OpenStreetMap dan Esri ArcGIS sesuai kebijakan privasi masing-masing penyedia.</p>
+    <p><strong>Peta Dasar (Basemap):</strong> Untuk menampilkan peta jalan dan citra satelit, browser Anda memuat ubin peta (tiles) langsung dari penyedia eksternal seperti OpenStreetMap dan Esri ArcGIS sesuai kebijakan privasi masing-masing penyedia.</p>
     <p><strong>Iklan & Cookie:</strong> Apabila situs ini menampilkan layanan iklan pihak ketiga (seperti Google AdSense) atau analitik kunjungan anonim di masa mendatang, penyedia tersebut dapat menggunakan cookie standar sesuai pengaturan privasi browser Anda.</p>
     <div class="modal-footer">
       <button type="button" class="btn btn-primary" id="btnClosePrivacy">Mengerti</button>
@@ -1303,21 +1303,28 @@
     };
   }
 
-  // Inisialisasi Peta Leaflet (Basemap bebas blokir 403 file://)
+  // Inisialisasi Peta Leaflet (Tanpa API Key)
   function initMap() {
     if (map) return;
 
-    const cartoVoyager = L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    const osm = L.tileLayer(
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       {
-        maxZoom: 20,
-        subdomains: 'abcd',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
       }
     );
 
     const esriStreet = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri'
+      }
+    );
+
+    const esriTopo = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
       {
         maxZoom: 19,
         attribution: 'Tiles &copy; Esri'
@@ -1332,10 +1339,11 @@
       }
     );
 
-    map = L.map('map', { layers: [cartoVoyager] }).setView([-2.5, 118.0], 5);
+    map = L.map('map', { layers: [osm] }).setView([-2.5, 118.0], 5);
     L.control.layers({
-      'Peta Jalan (CARTO)': cartoVoyager,
+      'Peta Jalan (OpenStreetMap)': osm,
       'Peta Jalan (Esri)': esriStreet,
+      'Topografi (Esri)': esriTopo,
       'Citra Satelit (Esri)': satelit
     }).addTo(map);
 
