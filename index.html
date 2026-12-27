@@ -816,6 +816,105 @@
       border-radius: 4px;
       color: var(--text);
     }
+
+    /* Micro-SaaS: Pro Badge & Pricing */
+    .btn-pro-nav {
+      background: var(--accent);
+      color: #fff !important;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .btn-pro-nav:hover { background: var(--accent-hover); }
+    .btn-pro-nav.active {
+      background: var(--primary);
+    }
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+    .plan-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .plan-card.featured {
+      border: 2px solid var(--primary);
+      background: linear-gradient(180deg, #f0f9f9 0%, #ffffff 42%);
+      position: relative;
+    }
+    .plan-tag {
+      position: absolute;
+      top: -11px;
+      right: 16px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+    .plan-name { font-size: 1rem; font-weight: 700; color: var(--text); }
+    .plan-price { font-size: 1.7rem; font-weight: 700; color: var(--primary); line-height: 1.1; }
+    .plan-price span { font-size: 0.82rem; font-weight: 500; color: var(--muted); }
+    .plan-list {
+      list-style: none;
+      font-size: 0.84rem;
+      color: var(--muted);
+      display: grid;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .plan-list li::before {
+      content: '✓ ';
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .plan-actions { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+    .pro-input-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .pro-input-row input {
+      flex: 1;
+      min-width: 190px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+    .pro-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .free-limit-hint {
+      font-size: 0.78rem;
+      color: #9a3412;
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 10px;
+      display: none;
+    }
+    .free-limit-hint.show { display: block; }
+
   </style>
 </head>
 <body>
@@ -828,8 +927,9 @@
     </a>
     <nav class="nav-right">
       <a href="#spesifikasi">Format</a>
+      <a href="#harga">Harga</a>
       <a href="#faq">FAQ</a>
-      <span class="badge-local"><span class="badge-dot"></span>100% Lokal di Browser</span>
+      <button type="button" class="btn-pro-nav" id="btnNavPro">Upgrade Pro</button>
     </nav>
   </div>
 </header>
@@ -842,7 +942,7 @@
       <span class="hero-chip">Tanpa Upload ke Server</span>
       <span class="hero-chip">Deteksi GPS 0,0 & Kosong</span>
       <span class="hero-chip">Otomatis Hitung UTM (WGS 84)</span>
-      <span class="hero-chip">Gratis Tanpa Login</span>
+      <span class="hero-chip">Gratis s.d. 25 Foto Tanpa Login</span>
     </div>
   </section>
 
@@ -976,6 +1076,7 @@
             <option value="mymaps_csv">Google My Maps / Excel — CSV Lengkap (+ UTM)</option>
             <option value="kmz_earth">Google Earth Pro — KMZ (+ Foto Thumbnail)</option>
             <option value="geojson">QGIS / Leaflet / Web-GIS — GeoJSON (.geojson)</option>
+            <option value="pdf_report">Laporan Foto Survei — PDF Siap Cetak (Pratinjau / Pro)</option>
           </select>
         </div>
 
@@ -987,12 +1088,19 @@
         <div class="field" id="thumbSizeField" style="display: none;">
           <label for="thumbWidth">Lebar Thumbnail KMZ</label>
           <select id="thumbWidth">
-            <option value="480">Sedang (480 px — Hemat ukuran)</option>
-            <option value="800" selected>Tajam (800 px — Rekomendasi)</option>
-            <option value="1200">Tinggi (1200 px — Detail fasad/objek)</option>
+            <option value="480" selected>Sedang (480 px — Gratis)</option>
+            <option value="800">Tajam (800 px — Pro)</option>
+            <option value="1200">Tinggi (1200 px — Pro)</option>
           </select>
         </div>
+
+        <div class="field" id="pdfOrgField" style="display: none;">
+          <label for="pdfOrgName">Nama Instansi / Konsultan (PDF)</label>
+          <input type="text" id="pdfOrgName" placeholder="Contoh: Tim Survei Lapangan" />
+        </div>
       </div>
+
+      <div id="freeLimitHint" class="free-limit-hint"></div>
 
       <!-- Opsional URL Hosting Publik untuk My Maps -->
       <div class="mymaps-helper" id="myMapsHelper">
@@ -1048,6 +1156,43 @@
           <li><strong>2. Review & Koreksi:</strong> Ganti basemap ke Satelit, geser pin, edit nama/catatan, atau tandai foto tanpa GPS langsung di peta</li>
           <li><strong>3. Ekspor:</strong> Unduh file sesuai tujuan (My Maps, Earth Pro, CSV Excel, atau GeoJSON)</li>
         </ul>
+      </div>
+    </div>
+
+    <div id="harga" style="margin-bottom: 28px;">
+      <h2>Paket & Harga</h2>
+      <div class="plan-grid">
+        <div class="plan-card">
+          <div class="plan-name">Gratis (Free)</div>
+          <div class="plan-price">Rp0 <span>/ selamanya</span></div>
+          <ul class="plan-list">
+            <li>Maksimal <strong>25 foto</strong> per ekspor</li>
+            <li>Review peta satelit, geser pin & catatan</li>
+            <li>Kalkulasi koordinat UTM (WGS 84) otomatis</li>
+            <li>Ekspor KML, CSV, GeoJSON & KMZ (480 px)</li>
+            <li>Pratinjau Laporan Foto Survei PDF (ber-watermark)</li>
+          </ul>
+          <div class="plan-actions">
+            <a href="#top" class="btn btn-outline" style="width:100%;">Mulai Gratis</a>
+          </div>
+        </div>
+
+        <div class="plan-card featured">
+          <span class="plan-tag">Early Bird</span>
+          <div class="plan-name">GeoKit Pro</div>
+          <div class="plan-price">Rp49.000 <span>/ sekali bayar</span></div>
+          <ul class="plan-list">
+            <li><strong>Tanpa batas</strong> jumlah foto (100–500+ titik)</li>
+            <li>Ekspor KMZ resolusi tajam (800 px & 1200 px)</li>
+            <li><strong>Laporan Foto Survei PDF bersih</strong> tanpa watermark</li>
+            <li>Kop nama instansi / konsultan di header PDF</li>
+            <li>Prioritas dukungan & update fitur mendatang</li>
+          </ul>
+          <div class="plan-actions">
+            <button type="button" class="btn btn-accent" id="btnPricingBuy" style="width:100%;">Dapatkan Lisensi Pro</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnPricingActivate" style="width:100%;">Sudah punya kode lisensi? Aktivasi</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1151,6 +1296,42 @@
     </p>
     <div class="modal-footer">
       <button type="button" class="btn btn-primary" id="btnCloseContact">Tutup</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL LISENSI & UPGRADE PRO -->
+<div class="modal-backdrop" id="proModal" role="dialog" aria-modal="true" aria-labelledby="proModalTitle">
+  <div class="modal-card">
+    <h3 id="proModalTitle">GeoKit.id Pro</h3>
+    <p id="proModalDesc">Buka ekspor tanpa batas jumlah foto, KMZ resolusi tajam (800–1200 px), dan Laporan Foto Survei PDF siap cetak tanpa watermark.</p>
+
+    <div id="proInactiveView">
+      <div style="margin: 12px 0;">
+        <a id="proCheckoutLink" href="#harga" target="_blank" rel="noopener noreferrer" class="btn btn-accent" style="width:100%;">Beli Kode Lisensi Pro (Rp49.000) ↗</a>
+      </div>
+      <label for="licenseKeyInput" style="display:block;font-size:0.8rem;font-weight:600;color:var(--muted);margin-top:12px;">Masukkan Kode Lisensi</label>
+      <div class="pro-input-row">
+        <input type="text" id="licenseKeyInput" placeholder="GEOKIT-XXXX-XXXX" autocomplete="off" />
+        <button type="button" class="btn btn-primary" id="btnActivateKey">Aktivasi</button>
+      </div>
+      <div id="licenseStatusMsg" style="font-size:0.79rem;margin-top:8px;min-height:18px;"></div>
+      <div class="pro-note">
+        Status lisensi disimpan secara lokal di browser ini. Anda bisa menguji mode Pro dengan kode demo: <code>GEOKIT-PRO-DEMO</code>.
+      </div>
+    </div>
+
+    <div id="proActiveView" style="display:none;">
+      <div class="alert show alert-info" style="margin-top:8px;">
+        <strong>GeoKit Pro Aktif!</strong> Kode: <code id="activeLicenseLabel"></code>
+      </div>
+      <p style="margin-top:10px;">Semua fitur Pro (tanpa batas foto, KMZ 800/1200 px, dan Laporan PDF bersih) sudah terbuka di browser ini.</p>
+      <button type="button" class="btn btn-danger-ghost btn-sm" id="btnDeactivateKey" style="margin-top:6px;">Nonaktifkan Lisensi di Browser Ini</button>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" id="btnCloseProModal">Tutup</button>
     </div>
   </div>
 </div>
@@ -1424,6 +1605,274 @@
     openMarkerForRecord(rec.id, true);
   });
 
+
+  // ====== KONFIGURASI MICRO-SAAS ======
+  // Ganti checkoutUrl dengan link checkout Mayar / Lynk.id / Lemon Squeezy Anda.
+  // Ganti licenseVerifyUrl dengan URL Cloudflare Worker Anda saat siap produksi.
+  const SAAS_CONFIG = {
+    freeMaxPhotos: 25,
+    checkoutUrl: 'https://github.com/elisanggn/geokit-id/issues',
+    licenseVerifyUrl: '', // Contoh: 'https://license.geokit.id/verify'
+    demoKey: 'GEOKIT-PRO-DEMO',
+    storageKey: 'geokit_pro_license_v1'
+  };
+
+  const btnNavPro = document.getElementById('btnNavPro');
+  const pdfOrgField = document.getElementById('pdfOrgField');
+  const pdfOrgNameEl = document.getElementById('pdfOrgName');
+  const freeLimitHint = document.getElementById('freeLimitHint');
+  const proModal = document.getElementById('proModal');
+  const btnCloseProModal = document.getElementById('btnCloseProModal');
+  const proInactiveView = document.getElementById('proInactiveView');
+  const proActiveView = document.getElementById('proActiveView');
+  const proCheckoutLink = document.getElementById('proCheckoutLink');
+  const licenseKeyInput = document.getElementById('licenseKeyInput');
+  const btnActivateKey = document.getElementById('btnActivateKey');
+  const licenseStatusMsg = document.getElementById('licenseStatusMsg');
+  const activeLicenseLabel = document.getElementById('activeLicenseLabel');
+  const btnDeactivateKey = document.getElementById('btnDeactivateKey');
+
+  proCheckoutLink.href = SAAS_CONFIG.checkoutUrl;
+
+  function getSavedLicense() {
+    try { return localStorage.getItem(SAAS_CONFIG.storageKey) || ''; } catch { return ''; }
+  }
+  function isProActive() {
+    return Boolean(getSavedLicense());
+  }
+
+  function syncProUi() {
+    const pro = isProActive();
+    btnNavPro.textContent = pro ? 'PRO AKTIF' : 'Upgrade Pro';
+    btnNavPro.classList.toggle('active', pro);
+    proInactiveView.style.display = pro ? 'none' : 'block';
+    proActiveView.style.display = pro ? 'block' : 'none';
+    if (pro) {
+      activeLicenseLabel.textContent = getSavedLicense();
+    }
+    const validCount = photoRecords.filter((r) => r.valid).length;
+    if (!pro && validCount > SAAS_CONFIG.freeMaxPhotos) {
+      freeLimitHint.textContent = `Versi Free mengekspor hingga ${SAAS_CONFIG.freeMaxPhotos} foto pertama (${validCount} foto siap). Upgrade ke Pro untuk mengekspor seluruh ${validCount} foto tanpa batas.`;
+      freeLimitHint.classList.add('show');
+    } else {
+      freeLimitHint.classList.remove('show');
+    }
+  }
+
+  const defaultProDesc = document.getElementById('proModalDesc').textContent;
+  function openProModal(customDesc = '') {
+    syncProUi();
+    document.getElementById('proModalDesc').textContent = customDesc || defaultProDesc;
+    licenseStatusMsg.textContent = '';
+    proModal.classList.add('open');
+  }
+  function closeProModal() {
+    proModal.classList.remove('open');
+  }
+
+  btnNavPro.addEventListener('click', () => openProModal());
+  document.getElementById('btnPricingBuy').addEventListener('click', () => openProModal());
+  document.getElementById('btnPricingActivate').addEventListener('click', () => {
+    openProModal();
+    setTimeout(() => licenseKeyInput.focus(), 60);
+  });
+  btnCloseProModal.addEventListener('click', closeProModal);
+  proModal.addEventListener('click', (e) => { if (e.target === proModal) closeProModal(); });
+
+  btnActivateKey.addEventListener('click', async () => {
+    const key = licenseKeyInput.value.trim().toUpperCase();
+    if (!key) {
+      licenseStatusMsg.textContent = 'Masukkan kode lisensi terlebih dahulu.';
+      licenseStatusMsg.style.color = '#ca3351';
+      return;
+    }
+
+    btnActivateKey.disabled = true;
+    licenseStatusMsg.textContent = 'Memeriksa lisensi...';
+    licenseStatusMsg.style.color = '#475569';
+
+    try {
+      let valid = false;
+      if (SAAS_CONFIG.licenseVerifyUrl) {
+        const res = await fetch(SAAS_CONFIG.licenseVerifyUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key })
+        });
+        const data = await res.json();
+        valid = Boolean(res.ok && data && data.valid);
+      } else {
+        // Fallback lokal untuk demo sebelum Cloudflare Worker dipasang
+        valid = (key === SAAS_CONFIG.demoKey);
+      }
+
+      if (valid) {
+        localStorage.setItem(SAAS_CONFIG.storageKey, key);
+        licenseKeyInput.value = '';
+        licenseStatusMsg.textContent = '';
+        syncProUi();
+      } else {
+        licenseStatusMsg.textContent = 'Kode lisensi tidak valid. Pastikan penulisan benar atau gunakan kode demo GEOKIT-PRO-DEMO.';
+        licenseStatusMsg.style.color = '#ca3351';
+      }
+    } catch (err) {
+      licenseStatusMsg.textContent = 'Gagal memverifikasi lisensi. Periksa koneksi internet Anda.';
+      licenseStatusMsg.style.color = '#ca3351';
+    } finally {
+      btnActivateKey.disabled = false;
+    }
+  });
+
+  btnDeactivateKey.addEventListener('click', () => {
+    try { localStorage.removeItem(SAAS_CONFIG.storageKey); } catch {}
+    syncProUi();
+  });
+
+  // Generator Laporan Foto Survei PDF (Print-Ready A4)
+  async function generatePdfReport(records, isPro) {
+    const title = layerNameEl.value.trim() || 'Laporan Survei Foto Lapangan';
+    const org = (isPro && pdfOrgNameEl.value.trim()) ? pdfOrgNameEl.value.trim() : 'GeoKit.id';
+    const dateNow = new Date().toLocaleDateString('id-ID', {
+      day: '2-digit', month: 'long', year: 'numeric'
+    });
+
+    const cardsData = [];
+    for (let i = 0; i < records.length; i++) {
+      const rec = records[i];
+      let dataUrl = '';
+      try {
+        const thumbBlob = await resizeBlobToJpeg(rec.blob, 640, 0.8);
+        dataUrl = await new Promise((resolve) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(fr.result || '');
+          fr.onerror = () => resolve('');
+          fr.readAsDataURL(thumbBlob);
+        });
+      } catch {
+        dataUrl = '';
+      }
+      const utm = latLonToUtm(rec.lat, rec.lon);
+      cardsData.push({ idx: i + 1, rec, utm, dataUrl });
+    }
+
+    const tableRows = cardsData.map(({ idx, rec, utm }) => `
+      <tr>
+        <td>${idx}</td>
+        <td><strong>${escapeHtml(rec.title.trim() || rec.name)}</strong><br/><span class="muted">${escapeHtml(rec.name)}</span></td>
+        <td>${rec.lat.toFixed(6)}, ${rec.lon.toFixed(6)}</td>
+        <td>${escapeHtml(utm ? utm.label : '-')}</td>
+        <td>${rec.alt !== null ? rec.alt + ' m' : '-'}</td>
+        <td>${rec.edited ? 'Diedit/Manual' : 'EXIF Asli'}</td>
+      </tr>
+    `).join('');
+
+    const photoCards = cardsData.map(({ idx, rec, utm, dataUrl }) => `
+      <div class="photo-card">
+        <div class="photo-img-wrap">
+          ${dataUrl ? `<img src="${dataUrl}" alt="${escapeHtml(rec.title)}" />` : '<div class="no-img">Foto tidak tersedia</div>'}
+        </div>
+        <div class="photo-body">
+          <div class="photo-title">#${idx} · ${escapeHtml(rec.title.trim() || rec.name)}</div>
+          <div class="photo-meta">
+            <div><strong>Lat/Lon:</strong> ${rec.lat.toFixed(6)}, ${rec.lon.toFixed(6)}</div>
+            ${utm ? `<div><strong>UTM:</strong> ${escapeHtml(utm.label)}</div>` : ''}
+            ${rec.alt !== null ? `<div><strong>Elevasi:</strong> ${rec.alt} m</div>` : ''}
+            ${rec.dateStr ? `<div><strong>Waktu:</strong> ${escapeHtml(rec.dateStr)}</div>` : ''}
+          </div>
+          ${rec.note.trim() ? `<div class="photo-note"><strong>Catatan:</strong> ${escapeHtml(rec.note.trim())}</div>` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    const watermarkBanner = isPro ? '' : `
+      <div class="wm-banner">
+        Pratinjau GeoKit.id Free — Upgrade ke <strong>GeoKit Pro</strong> untuk menghilangkan watermark ini &amp; mengekspor tanpa batas foto.
+      </div>
+    `;
+
+    const printWin = window.open('', '_blank', 'width=1000,height=780');
+    if (!printWin) {
+      showAlert('Popup diblokir browser. Izinkan popup untuk situs ini lalu klik tombol ekspor PDF lagi.', 'warn');
+      return;
+    }
+
+    printWin.document.open();
+    printWin.document.write(`<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(title)} — Laporan Foto Survei</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #0f172a; padding: 24px; line-height: 1.4; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; margin-bottom: 18px; font-size: 13px; }
+    .toolbar button { background: #007276; color: #fff; border: none; border-radius: 6px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+    .report-head { border-bottom: 3px solid #007276; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+    .org { font-size: 12px; font-weight: 700; color: #007276; text-transform: uppercase; letter-spacing: 0.05em; }
+    h1 { font-size: 22px; margin-top: 2px; }
+    .head-meta { text-align: right; font-size: 12px; color: #475569; }
+    .wm-banner { background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; padding: 8px 12px; border-radius: 6px; font-size: 12px; margin-bottom: 14px; }
+    h2 { font-size: 14px; color: #007276; margin: 16px 0 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 18px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 700; }
+    .muted { color: #64748b; font-size: 10px; }
+    .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .photo-card { border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; break-inside: avoid; page-break-inside: avoid; background: #fff; }
+    .photo-img-wrap { width: 100%; height: 185px; background: #f8fafc; overflow: hidden; }
+    .photo-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .no-img { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 12px; color: #64748b; }
+    .photo-body { padding: 10px; font-size: 11px; }
+    .photo-title { font-weight: 700; font-size: 12px; margin-bottom: 4px; color: #0f172a; }
+    .photo-meta { color: #334155; display: grid; gap: 2px; }
+    .photo-note { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cbd5e1; color: #0f172a; }
+    .report-foot { margin-top: 18px; font-size: 10px; color: #64748b; text-align: right; }
+    @page { size: A4 portrait; margin: 14mm; }
+    @media print {
+      body { padding: 0; }
+      .toolbar { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span>Klik <strong>Cetak / Simpan PDF</strong> lalu pilih tujuan <em>Save as PDF</em> pada dialog printer.</span>
+    <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
+  </div>
+  <div class="report-head">
+    <div>
+      <div class="org">${escapeHtml(org)}</div>
+      <h1>${escapeHtml(title)}</h1>
+    </div>
+    <div class="head-meta">
+      <div>Tanggal: ${escapeHtml(dateNow)}</div>
+      <div>Total Titik: <strong>${cardsData.length}</strong> foto</div>
+      <div>Datum: WGS 84 (EPSG:4326) &amp; UTM</div>
+    </div>
+  </div>
+  ${watermarkBanner}
+  <h2>1. Rekap Koordinat Titik</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:30px;">No</th>
+        <th>Titik / File</th>
+        <th>Lat / Lon</th>
+        <th>UTM (WGS 84)</th>
+        <th style="width:58px;">Elevasi</th>
+        <th style="width:82px;">Status</th>
+      </tr>
+    </thead>
+    <tbody>${tableRows}</tbody>
+  </table>
+  <h2>2. Dokumentasi Foto Lapangan</h2>
+  <div class="photo-grid">${photoCards}</div>
+  <div class="report-foot">${isPro ? `Disusun oleh ${escapeHtml(org)}` : 'Dibuat dengan GeoKit.id (Versi Gratis)'} · ${escapeHtml(dateNow)}</div>
+</body>
+</html>`);
+    printWin.document.close();
+  }
+
   // Escape & Modal Wiring
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -1433,6 +1882,7 @@
       myMapsModal.classList.remove('open');
       privacyModal.classList.remove('open');
       contactModal.classList.remove('open');
+      closeProModal();
     }
   });
 
@@ -1495,12 +1945,14 @@
   outputFormatEl.addEventListener('change', () => {
     const val = outputFormatEl.value;
     thumbSizeField.style.display = val === 'kmz_earth' ? 'block' : 'none';
+    pdfOrgField.style.display = val === 'pdf_report' ? 'block' : 'none';
     const isMyMaps = val === 'mymaps_kml' || val === 'mymaps_csv';
     myMapsHelper.style.display = isMyMaps ? 'block' : 'none';
     btnExport.textContent =
       val === 'mymaps_kml' ? 'Ekspor & Buka Google My Maps' :
       val === 'mymaps_csv' ? 'Ekspor CSV & Panduan My Maps' :
       val === 'kmz_earth' ? 'Download KMZ (Google Earth Pro)' :
+      val === 'pdf_report' ? 'Buat Laporan Foto Survei (PDF)' :
       'Download GeoJSON (.geojson)';
   });
 
@@ -1717,6 +2169,14 @@
     hideAlert();
     initMap();
     renderAll(true);
+
+    if (!isProActive() && photoRecords.length > SAAS_CONFIG.freeMaxPhotos) {
+      setTimeout(() => {
+        openProModal(
+          `Anda telah mengunggah ${photoRecords.length} foto. Versi Free mengekspor hingga ${SAAS_CONFIG.freeMaxPhotos} foto pertama — aktifkan GeoKit Pro untuk membuka ekspor tanpa batas, KMZ tajam (800–1200 px), dan Laporan PDF bersih tanpa watermark.`
+        );
+      }, 350);
+    }
   }
 
   function getOrderedRecords(records) {
@@ -1879,6 +2339,7 @@
     statMissing.textContent = String(missing);
     summaryText.textContent = `Total: ${total} · Siap ekspor: ${ready} · Perlu koordinat: ${missing}`;
     btnExport.disabled = ready === 0;
+    if (typeof syncProUi === 'function') syncProUi();
   }
 
   function renderTableOnly() {
@@ -2134,10 +2595,16 @@ ${placemarks}
   }
 
   btnExport.addEventListener('click', async () => {
-    const validRecords = getOrderedRecords(photoRecords).filter((r) => r.valid);
-    if (validRecords.length === 0) return;
+    const allValidRecords = getOrderedRecords(photoRecords).filter((r) => r.valid);
+    if (allValidRecords.length === 0) return;
 
+    const pro = isProActive();
     const mode = outputFormatEl.value;
+    let validRecords = allValidRecords;
+    if (!pro && allValidRecords.length > SAAS_CONFIG.freeMaxPhotos) {
+      validRecords = allValidRecords.slice(0, SAAS_CONFIG.freeMaxPhotos);
+      showAlert(`Mode Free mengekspor ${SAAS_CONFIG.freeMaxPhotos} foto pertama dari ${allValidRecords.length} foto. Upgrade ke Pro untuk ekspor tanpa batas.`, 'warn');
+    }
     const baseName = (layerNameEl.value.trim() || 'survei_foto')
       .toLowerCase()
       .replace(/[^a-z0-9_-]+/g, '_')
@@ -2188,7 +2655,11 @@ ${placemarks}
         myMapsModal.classList.add('open');
       } else if (mode === 'kmz_earth') {
         const zip = new JSZip();
-        const maxW = parseInt(thumbWidthEl.value, 10) || 800;
+        let maxW = parseInt(thumbWidthEl.value, 10) || 480;
+        if (!pro && maxW > 480) {
+          maxW = 480;
+          showAlert('Resolusi KMZ 800/1200 px khusus GeoKit Pro. File diekspor dengan lebar 480 px (Free).', 'warn');
+        }
         const imgPaths = [];
         for (let i = 0; i < validRecords.length; i++) {
           const thumbBlob = await resizeBlobToJpeg(validRecords[i].blob, maxW, 0.82);
@@ -2228,6 +2699,8 @@ ${placemarks}
           })
         };
         triggerDownload(new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json' }), `${baseName}.geojson`);
+      } else if (mode === 'pdf_report') {
+        await generatePdfReport(validRecords, pro);
       }
     } catch (err) {
       showAlert('Gagal membuat file ekspor. Coba kurangi ukuran thumbnail atau jumlah foto.', 'warn');
