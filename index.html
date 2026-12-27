@@ -1,0 +1,2234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoKit.id — JPEG to KML, KMZ & Google My Maps Converter (100% Lokal)</title>
+  <meta name="description" content="Ubah foto geotag JPEG/JPG atau arsip ZIP menjadi titik peta KML, KMZ (dengan thumbnail foto), GeoJSON, atau CSV siap edit di Google My Maps. Review langsung di peta satelit, koreksi titik, tambah catatan — 100% privat tanpa upload server." />
+  <meta name="robots" content="index, follow" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="canonical" href="https://elisanggn.github.io/geokit-id/" />
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://elisanggn.github.io/geokit-id/" />
+  <meta property="og:title" content="GeoKit.id — Review Foto Geotag & Ekspor ke Google My Maps" />
+  <meta property="og:description" content="Konverter foto GPS (JPEG/ZIP) ke KML, KMZ, CSV, dan GeoJSON langsung di browser. Tanpa upload server, privasi lokasi survei 100% terjaga." />
+  <meta property="og:locale" content="id_ID" />
+
+  <!-- Schema JSON-LD: WebApplication & FAQPage untuk SEO -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "GeoKit.id — JPEG to KML, KMZ & Google My Maps Converter",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web Browser",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "IDR"
+        },
+        "description": "Alat berbasis browser untuk mengekstrak metadata EXIF GPS dari foto JPEG, meninjau dan mengedit titik di peta satelit, serta mengekspor ke Google My Maps (KML/CSV), Google Earth Pro (KMZ), dan QGIS (GeoJSON) tanpa mengunggah file ke server."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Apakah foto survei saya diunggah ke server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Tidak. Seluruh proses pembacaan EXIF GPS, pembuatan thumbnail, pratinjau peta, dan pembuatan file KML/KMZ/CSV/GeoJSON berjalan 100% lokal di memori browser perangkat Anda."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Apa perbedaan file KML dan KMZ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KML hanya menyimpan koordinat, nama titik, catatan, dan atribut teks sehingga ukurannya sangat ringan. KMZ membungkus file KML bersama gambar thumbnail di dalam satu arsip sehingga foto langsung tampil saat pin diklik di Google Earth Pro."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Mengapa foto di dalam KMZ sering tidak muncul atau menjadi kotak hitam di Google My Maps?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Google My Maps tidak mendukung path gambar lokal di dalam arsip KMZ. Oleh karena itu, opsi ekspor Google My Maps di GeoKit.id menghasilkan file KML/CSV bersih tanpa tag gambar lokal rusak. Anda bisa menambahkan foto permanen lewat ikon kamera di Google My Maps atau mengisi prefix URL publik HTTPS (gx_media_links)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Mengapa foto saya berstatus Tanpa GPS atau GPS 0,0?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Foto yang dikirim melalui WhatsApp (bukan sebagai dokumen), tangkapan layar, atau foto yang diambil saat fitur Tag Lokasi kamera mati biasanya tidak memiliki metadata GPS atau bernilai 0,0. Gunakan tombol Set di Peta atau Input Manual untuk menempatkan titiknya sebelum ekspor."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <!-- Typography: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet 1.9.4 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Client-Side Libraries: EXIF Reader & JSZip -->
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <!-- TEMPEL KODE GOOGLE ADSENSE (Auto Ads / Verifikasi) DI SINI SETELAH DOMAIN DISETUJUI -->
+
+  <style>
+    :root {
+      --primary: #007276;
+      --primary-hover: #00585b;
+      --primary-soft: #e6f4f4;
+      --accent: #FE594E;
+      --accent-hover: #e5483d;
+      --danger: #ca3351;
+      --danger-soft: #fcecef;
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --radius: 12px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 13px 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    .nav-wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 1.06rem;
+      color: var(--primary);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+    }
+    .nav-right a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+    .nav-right a:hover { color: var(--primary); }
+    .badge-local {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid #cce6e7;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: inline-block;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 36px 0 22px;
+      text-align: center;
+    }
+    .hero h1 {
+      font-size: clamp(1.6rem, 3.1vw, 2.3rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.22;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+    .hero p {
+      color: var(--muted);
+      max-width: 740px;
+      margin: 0 auto;
+      font-size: 0.96rem;
+    }
+    .hero-chips {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .hero-chip {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Step Card */
+    .step-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .step-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .step-num {
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-header h2 {
+      font-size: 1.04rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 34px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: #f0f9f9;
+    }
+    .dropzone-icon {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 10px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dropzone-title { font-weight: 600; font-size: 1rem; margin-bottom: 4px; }
+    .dropzone-sub { font-size: 0.83rem; color: var(--muted); margin-bottom: 16px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.18s, opacity 0.18s, border-color 0.18s;
+      white-space: nowrap;
+    }
+    .btn-sm { padding: 5px 10px; font-size: 0.75rem; border-radius: 6px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: var(--surface); border-color: #cbd5e1; }
+    .btn-danger-ghost { background: transparent; color: var(--danger); border: 1px solid #f4c2cb; }
+    .btn-danger-ghost:hover { background: var(--danger-soft); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Alerts & Progress */
+    .alert {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert-info { background: var(--primary-soft); color: #004d50; border: 1px solid #b2dfdf; }
+    .alert-warn { background: var(--danger-soft); color: var(--danger); border: 1px solid #f4c2cb; }
+    .alert-pick { background: #fff7ed; color: #9a3412; border: 1px solid #fdba74; font-weight: 500; }
+
+    .progress-wrap {
+      display: none;
+      margin-top: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .progress-wrap.show { display: block; }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.15s ease;
+    }
+
+    #workspace { display: none; }
+
+    /* Stats Strip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .stat-label { font-size: 0.72rem; font-weight: 600; color: var(--subtle); text-transform: uppercase; letter-spacing: 0.03em; }
+    .stat-val { font-size: 1.25rem; font-weight: 700; color: var(--text); margin-top: 2px; }
+    .stat-val.teal { color: var(--primary); }
+    .stat-val.coral { color: var(--accent); }
+    .stat-val.crimson { color: var(--danger); }
+
+    /* Map */
+    .map-wrap { margin-bottom: 16px; }
+    #map {
+      width: 100%;
+      height: 450px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      z-index: 1;
+      background: #f1f5f9;
+    }
+    @media (max-width: 640px) {
+      #map { height: 340px; }
+    }
+    #map.map-picking { cursor: crosshair !important; }
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 0.79rem;
+      color: var(--muted);
+    }
+    .legend-dots { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .dot-exif { background: var(--primary); }
+    .dot-edited { background: var(--accent); }
+
+    /* Numbered Pin */
+    .pin-marker {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s;
+    }
+    .pin-marker:hover { transform: scale(1.1); }
+    .pin-marker.edited { background: var(--accent); }
+
+    /* Leaflet Popup */
+    .popup-card { width: 245px; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .popup-img {
+      width: 100%;
+      height: 148px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      display: block;
+      background: #e2e8f0;
+      cursor: zoom-in;
+    }
+    .popup-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 2px; color: var(--text); }
+    .popup-note { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+    .popup-meta { font-size: 0.72rem; color: var(--subtle); line-height: 1.5; margin-bottom: 8px; }
+    .popup-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Table Controls */
+    .table-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .filter-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .filter-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .sort-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .sort-select {
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    /* Table */
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 410px;
+      overflow: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      min-width: 860px;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #f1f5f9;
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      z-index: 2;
+      font-weight: 600;
+      color: var(--text);
+    }
+    tbody td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    tbody tr:hover { background: #f8fafc; }
+    .thumb-img {
+      width: 62px;
+      height: 46px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+      cursor: zoom-in;
+      background: #e2e8f0;
+      border: 1px solid var(--border);
+    }
+    .tbl-input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.79rem;
+      background: #fff;
+    }
+    .tbl-input:focus { outline: none; border-color: var(--primary); }
+    .sub-meta {
+      font-size: 0.7rem;
+      color: var(--subtle);
+      margin-top: 3px;
+      word-break: break-word;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill-ok { background: var(--primary-soft); color: var(--primary); }
+    .pill-edited { background: #fff1f0; color: #b42318; border: 1px solid #fecaca; }
+    .pill-err { background: var(--danger-soft); color: var(--danger); }
+    .row-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+
+    /* Export */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field select, .field input[type="text"], .field input[type="url"] {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      background: #fff;
+    }
+    .field select:focus, .field input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .mymaps-helper {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .mymaps-helper-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .mymaps-helper input {
+      flex: 1;
+      min-width: 240px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.83rem;
+      background: #fff;
+    }
+    .download-bar {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* SEO & Documentation Section */
+    .info-section {
+      padding: 30px 0 12px;
+      border-top: 1px solid var(--border);
+      margin-top: 26px;
+    }
+    .info-section h2 {
+      font-size: 1.24rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 14px;
+    }
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .spec-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      background: var(--surface);
+    }
+    .spec-card h3 {
+      font-size: 0.96rem;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .spec-card ul {
+      list-style: none;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .spec-card li { margin-bottom: 5px; }
+    .spec-card strong { color: var(--text); }
+
+    /* Accordion FAQ */
+    .faq-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    details.faq-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px;
+      background: var(--bg);
+    }
+    details.faq-item summary {
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    details.faq-item summary::after {
+      content: '+';
+      font-size: 1.15rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    details.faq-item[open] summary::after { content: '−'; }
+    details.faq-item p {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 2000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 520px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-card h3 { font-size: 1.1rem; margin-bottom: 8px; color: var(--primary); }
+    .modal-card p { font-size: 0.86rem; color: var(--muted); margin-bottom: 10px; }
+    .modal-steps {
+      margin: 12px 0 16px 18px;
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+    .modal-steps li { margin-bottom: 6px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .manual-coord-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .manual-coord-grid input {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+
+    /* Lightbox */
+    .lightbox-card {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 92vw;
+      max-height: 92vh;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: auto;
+    }
+    .lightbox-card img {
+      max-width: 86vw;
+      max-height: 75vh;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #0f172a;
+    }
+    .lightbox-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0;
+      margin-top: 30px;
+      font-size: 0.81rem;
+      color: var(--muted);
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+    .footer-links button {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-family: inherit;
+      font-size: 0.81rem;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0;
+    }
+    .footer-links button:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82em;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container nav-wrap">
+    <a href="#top" class="brand">
+      <span class="brand-mark">G</span>
+      <span>GeoKit.id</span>
+    </a>
+    <nav class="nav-right">
+      <a href="#spesifikasi">Format</a>
+      <a href="#faq">FAQ</a>
+      <span class="badge-local"><span class="badge-dot"></span>100% Lokal di Browser</span>
+    </nav>
+  </div>
+</header>
+
+<main class="container" id="top">
+  <section class="hero">
+    <h1>Review Foto Geotag di Peta & Ekspor ke Google My Maps</h1>
+    <p>Unggah foto survei (<strong>.JPG / .JPEG / .ZIP</strong>), tinjau posisi pin di peta jalan atau satelit, geser titik yang meleset, tambah catatan lapangan, lalu ekspor file siap edit ke <strong>Google My Maps</strong>, <strong>Google Earth Pro (KMZ)</strong>, <strong>CSV</strong>, atau <strong>GeoJSON</strong>.</p>
+    <div class="hero-chips">
+      <span class="hero-chip">Tanpa Upload ke Server</span>
+      <span class="hero-chip">Deteksi GPS 0,0 & Kosong</span>
+      <span class="hero-chip">Otomatis Hitung UTM (WGS 84)</span>
+      <span class="hero-chip">Gratis Tanpa Login</span>
+    </div>
+  </section>
+
+  <!-- LANGKAH 1: UPLOAD -->
+  <section class="step-box">
+    <div class="step-header">
+      <div class="step-title-wrap">
+        <span class="step-num">1</span>
+        <h2>Unggah Foto Geotag (JPEG / ZIP)</h2>
+      </div>
+    </div>
+
+    <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Pilih atau tarik file JPEG atau ZIP">
+      <div class="dropzone-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+      </div>
+      <div class="dropzone-title">Tarik & lepas foto JPEG atau arsip ZIP di sini</div>
+      <div class="dropzone-sub">Bisa menambah foto bertahap · Metadata EXIF GPS & thumbnail diproses langsung di perangkat Anda</div>
+      <button type="button" class="btn btn-primary" id="btnChoose">Pilih File JPEG / ZIP</button>
+      <input type="file" id="fileInput" accept=".jpg,.jpeg,.zip,image/jpeg,application/zip" multiple hidden />
+    </div>
+
+    <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+    <div id="alertBox" class="alert" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- WORKSPACE (Tampil setelah foto dimuat) -->
+  <div id="workspace">
+    <!-- LANGKAH 2: REVIEW & EDIT -->
+    <section class="step-box">
+      <div class="step-header">
+        <div class="step-title-wrap">
+          <span class="step-num">2</span>
+          <h2>Review Foto di Peta & Koreksi Data</h2>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="btnFitAll">Zoom Semua Titik</button>
+          <button type="button" class="btn btn-danger-ghost btn-sm" id="btnReset">Reset Semua</button>
+        </div>
+      </div>
+
+      <!-- Ringkasan Angka -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Foto</div>
+          <div class="stat-val" id="statTotal">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Siap Ekspor</div>
+          <div class="stat-val teal" id="statReady">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Diedit / Manual</div>
+          <div class="stat-val coral" id="statEdited">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Perlu Koordinat</div>
+          <div class="stat-val crimson" id="statMissing">0</div>
+        </div>
+      </div>
+
+      <div id="pickBanner" class="alert alert-pick"></div>
+
+      <!-- Peta Interaktif -->
+      <div class="map-wrap">
+        <div id="map"></div>
+        <div class="map-legend">
+          <div class="legend-dots">
+            <span><i class="dot dot-exif"></i>Koordinat EXIF asli</span>
+            <span><i class="dot dot-edited"></i>Koordinat digeser / manual</span>
+            <span>Tip: <strong>Klik pin</strong> untuk foto · <strong>Geser pin</strong> untuk koreksi · <strong>Ikon layer</strong> kanan atas untuk ganti Satelit</span>
+          </div>
+          <div id="summaryText"></div>
+        </div>
+      </div>
+
+      <!-- Toolbar Filter & Sort Tabel -->
+      <div class="table-toolbar">
+        <div class="filter-group" id="filterGroup">
+          <button type="button" class="filter-btn active" data-filter="all">Semua</button>
+          <button type="button" class="filter-btn" data-filter="valid">GPS Valid</button>
+          <button type="button" class="filter-btn" data-filter="missing">Perlu Koordinat</button>
+        </div>
+        <div class="sort-group">
+          <select class="sort-select" id="sortSelect" aria-label="Urutkan daftar foto">
+            <option value="upload">Urutan unggah</option>
+            <option value="name_asc">Nama file (A–Z)</option>
+            <option value="time_asc">Waktu foto (Terlama)</option>
+            <option value="time_desc">Waktu foto (Terbaru)</option>
+          </select>
+          <button type="button" class="btn btn-outline btn-sm" id="btnAutoNumber" title="Ganti semua Nama Titik menjadi Titik 01, Titik 02, dst. sesuai urutan saat ini">Beri Nomor Otomatis</button>
+        </div>
+      </div>
+
+      <!-- Tabel Edit -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 38px;">#</th>
+              <th style="width: 78px;">Foto</th>
+              <th style="width: 190px;">Nama Titik (Bisa Edit)</th>
+              <th style="width: 215px;">Catatan Lapangan</th>
+              <th style="width: 175px;">Status, Lat/Lon & UTM</th>
+              <th style="width: 165px;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="fileTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- LANGKAH 3: EXPORT -->
+    <section class="step-box">
+      <div class="step-header">
+        <div class="step-title-wrap">
+          <span class="step-num">3</span>
+          <h2>Ekspor ke Google My Maps atau Format GIS</h2>
+        </div>
+      </div>
+
+      <div class="options-grid">
+        <div class="field">
+          <label for="outputFormat">Pilih Tujuan / Format Ekspor</label>
+          <select id="outputFormat">
+            <option value="mymaps_kml">Google My Maps — KML Siap Edit (Rekomendasi)</option>
+            <option value="mymaps_csv">Google My Maps / Excel — CSV Lengkap (+ UTM)</option>
+            <option value="kmz_earth">Google Earth Pro — KMZ (+ Foto Thumbnail)</option>
+            <option value="geojson">QGIS / Leaflet / Web-GIS — GeoJSON (.geojson)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="layerName">Nama Layer / Peta</label>
+          <input type="text" id="layerName" value="Survei Foto Lapangan" />
+        </div>
+
+        <div class="field" id="thumbSizeField" style="display: none;">
+          <label for="thumbWidth">Lebar Thumbnail KMZ</label>
+          <select id="thumbWidth">
+            <option value="480">Sedang (480 px — Hemat ukuran)</option>
+            <option value="800" selected>Tajam (800 px — Rekomendasi)</option>
+            <option value="1200">Tinggi (1200 px — Detail fasad/objek)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Opsional URL Hosting Publik untuk My Maps -->
+      <div class="mymaps-helper" id="myMapsHelper">
+        <strong>Opsional — Tampilkan Foto Otomatis di Google My Maps:</strong>
+        <p style="color: var(--muted); margin-top: 3px;">
+          Google My Maps tidak membaca foto lokal di dalam ZIP/KMZ (sering muncul kotak hitam). Tanpa URL di bawah, file ekspor tetap bersih dan foto dapat ditambahkan manual lewat ikon kamera di editor My Maps. Jika foto sudah di-hosting di URL publik HTTPS (mis. Cloudflare R2 / S3 / GitHub), isi prefix foldernya agar link otomatis terpasang sebagai <code>gx_media_links</code>:
+        </p>
+        <div class="mymaps-helper-row">
+          <input type="url" id="urlPrefixInput" placeholder="Contoh: https://namadomain.com/foto-survei/" />
+          <button type="button" class="btn btn-outline btn-sm" id="btnApplyPrefix">Terapkan ke Semua Foto</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnClearUrls">Kosongkan URL</button>
+        </div>
+        <div id="prefixStatus" style="margin-top: 6px; font-size: 0.78rem; color: var(--primary);"></div>
+      </div>
+
+      <div class="download-bar">
+        <div style="font-size: 0.82rem; color: var(--muted);">
+          Hanya foto berstatus <strong>GPS Valid</strong> atau <strong>Diedit / Manual</strong> yang ikut diekspor.
+        </div>
+        <button type="button" class="btn btn-accent" id="btnExport">Ekspor & Buka Google My Maps</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- TEMPEL UNIT IKLAN ADSENSE (DISPLAY RESPONSIVE) DI SINI SETELAH DISETUJUI -->
+
+  <!-- INFORMASI FORMAT & SEO -->
+  <section class="info-section" id="spesifikasi">
+    <h2>Spesifikasi Format & Cara Kerja</h2>
+    <div class="spec-grid">
+      <div class="spec-card">
+        <h3>Input: Foto Geotag (.jpg / .jpeg / .zip)</h3>
+        <ul>
+          <li><strong>Sumber Data:</strong> Metadata EXIF GPS foto kamera ponsel, DSLR ber-GPS, atau drone</li>
+          <li><strong>Ekstraksi Otomatis:</strong> Latitude, Longitude, UTM (WGS 84), Elevasi (m), Arah Kompas, dan Waktu Pemotretan</li>
+          <li><strong>Validasi Cerdas:</strong> Otomatis memisahkan foto tanpa tag GPS maupun koordinat kosong (<code>0, 0</code>) agar titik tidak nyasar ke tengah laut</li>
+          <li><strong>Privasi:</strong> Tidak ada file foto yang meninggalkan perangkat Anda</li>
+        </ul>
+      </div>
+      <div class="spec-card">
+        <h3>Output: My Maps, Earth & GIS</h3>
+        <ul>
+          <li><strong>Google My Maps (.kml / .csv):</strong> Bersih dari tag gambar lokal rusak, langsung bisa diedit & dibagikan</li>
+          <li><strong>Google Earth Pro (.kmz):</strong> Foto thumbnail terkompresi tertanam langsung di dalam popup pin</li>
+          <li><strong>QGIS / ArcGIS / Leaflet (.geojson):</strong> Format RFC 7946 lengkap dengan atribut catatan & UTM</li>
+          <li><strong>Sistem Koordinat:</strong> EPSG:4326 (WGS 84) + kalkulasi koordinat proyeksi UTM otomatis</li>
+        </ul>
+      </div>
+      <div class="spec-card">
+        <h3>Alur Cepat 3 Langkah</h3>
+        <ul>
+          <li><strong>1. Unggah:</strong> Seret foto JPEG atau arsip ZIP berisi banyak foto lapangan</li>
+          <li><strong>2. Review & Koreksi:</strong> Ganti basemap ke Satelit, geser pin, edit nama/catatan, atau tandai foto tanpa GPS langsung di peta</li>
+          <li><strong>3. Ekspor:</strong> Unduh file sesuai tujuan (My Maps, Earth Pro, CSV Excel, atau GeoJSON)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="faq">
+      <h2>Pertanyaan Umum (FAQ)</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Apakah foto survei saya diunggah ke server?</summary>
+          <p>Tidak. Seluruh proses pembacaan EXIF GPS, pembuatan thumbnail, pratinjau peta, dan pembuatan file KML/KMZ/CSV/GeoJSON berjalan 100% lokal di memori browser Anda. Anda bisa membuktikannya dengan membuka tab <strong>Network</strong> di DevTools browser (F12) saat mengonversi foto.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Apa perbedaan file KML dan KMZ?</summary>
+          <p><strong>KML</strong> hanya menyimpan titik koordinat, nama, catatan, dan atribut teks sehingga ukurannya ringan. <strong>KMZ</strong> membungkus file KML bersama foto thumbnail yang sudah dikompresi, sehingga ketika dibuka di Google Earth Pro, foto langsung muncul di popup pin.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Mengapa foto di KMZ tidak muncul di Google My Maps?</summary>
+          <p>Google My Maps tidak bisa menampilkan foto lokal di dalam arsip KMZ (biasanya hilang atau tampil sebagai kotak hitam). Karena itu, opsi <strong>Google My Maps</strong> di sini mengekspor KML/CSV bersih tanpa tag gambar lokal rusak. Untuk menampilkan foto permanen, klik pin di My Maps lalu unggah lewat ikon <strong>kamera</strong>, atau gunakan opsi prefix URL publik HTTPS (<code>gx_media_links</code>).</p>
+        </details>
+        <details class="faq-item">
+          <summary>Mengapa foto saya berstatus "Tanpa GPS" atau "GPS 0,0"?</summary>
+          <p>Foto yang dikirim melalui WhatsApp (bukan sebagai dokumen), gambar hasil tangkapan layar, atau foto dari kamera ponsel saat fitur <em>Tag Lokasi / GPS</em> nonaktif biasanya kehilangan koordinat atau bernilai <code>0, 0</code>. Klik tombol <strong>Set di Peta</strong> untuk menempatkannya secara visual atau <strong>Input</strong> untuk mengetik koordinat manual.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-inner">
+    <div>&copy; <span id="yearNow"></span> GeoKit.id — Review Foto Geotag & Konverter Data Spasial Client-Side</div>
+    <div class="footer-links">
+      <button type="button" id="btnOpenPrivacy">Kebijakan Privasi</button>
+      <button type="button" id="btnOpenContact">Kontak</button>
+    </div>
+  </div>
+</footer>
+
+<!-- MODAL PANDUAN GOOGLE MY MAPS -->
+<div class="modal-backdrop" id="myMapsModal" role="dialog" aria-modal="true" aria-labelledby="myMapsModalTitle">
+  <div class="modal-card">
+    <h3 id="myMapsModalTitle">File Siap Diimpor ke Google My Maps</h3>
+    <p>File Anda sudah terunduh ke perangkat. Ikuti 3 langkah berikut agar semua titik langsung tampil dan bisa diedit:</p>
+    <ol class="modal-steps">
+      <li>Klik tombol <strong>Buka Google My Maps</strong> di bawah, lalu klik <strong>+ Buat peta baru</strong> (Create a new map).</li>
+      <li>Pada panel layer di sebelah kiri, klik <strong>Impor</strong> (Import).</li>
+      <li>Pilih atau tarik file <strong id="downloadedFileLabel"></strong> yang barusan terunduh.<span id="csvHint"></span></li>
+    </ol>
+    <p style="font-size: 0.78rem; background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+      <strong>Tips Foto Permanen:</strong> Di Google My Maps, klik pin mana saja lalu klik ikon <strong>kamera</strong> untuk mengunggah foto langsung ke penyimpanan Google sehingga bisa dilihat siapa saja yang memiliki link peta.
+    </p>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" id="btnCloseMyMapsModal">Tutup</button>
+      <a href="https://www.google.com/maps/d/" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Buka Google My Maps ↗</a>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL INPUT KOORDINAT MANUAL -->
+<div class="modal-backdrop" id="manualCoordModal" role="dialog" aria-modal="true" aria-labelledby="manualCoordTitle">
+  <div class="modal-card">
+    <h3 id="manualCoordTitle">Input Koordinat Manual</h3>
+    <p id="manualCoordSub">Masukkan koordinat desimal (WGS 84), contoh: <code>-6.9175</code> dan <code>107.6191</code>.</p>
+    <div class="manual-coord-grid">
+      <div>
+        <label for="manualLat" style="display:block;font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:4px;">Latitude (-90 s.d. 90)</label>
+        <input type="number" step="any" id="manualLat" placeholder="-6.917500" />
+      </div>
+      <div>
+        <label for="manualLon" style="display:block;font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:4px;">Longitude (-180 s.d. 180)</label>
+        <input type="number" step="any" id="manualLon" placeholder="107.619100" />
+      </div>
+    </div>
+    <div id="manualCoordErr" style="font-size:0.78rem;color:var(--danger);min-height:18px;"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" id="btnCloseManualModal">Batal</button>
+      <button type="button" class="btn btn-primary" id="btnSaveManualCoord">Simpan Koordinat</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL KEBIJAKAN PRIVASI -->
+<div class="modal-backdrop" id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+  <div class="modal-card">
+    <h3 id="privacyTitle">Kebijakan Privasi</h3>
+    <p><strong>Pemrosesan Lokal:</strong> GeoKit.id tidak memiliki server backend yang menerima, menyimpan, atau mencatat file foto, metadata lokasi EXIF, maupun catatan lapangan Anda. Seluruh proses konversi dieksekusi di memori browser perangkat Anda.</p>
+    <p><strong>Peta Dasar (Basemap):</strong> Untuk menampilkan peta jalan dan citra satelit, browser Anda memuat ubin peta (tiles) langsung dari penyedia eksternal seperti CARTO / OpenStreetMap dan Esri ArcGIS sesuai kebijakan privasi masing-masing penyedia.</p>
+    <p><strong>Iklan & Cookie:</strong> Apabila situs ini menampilkan layanan iklan pihak ketiga (seperti Google AdSense) atau analitik kunjungan anonim di masa mendatang, penyedia tersebut dapat menggunakan cookie standar sesuai pengaturan privasi browser Anda.</p>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" id="btnClosePrivacy">Mengerti</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL KONTAK -->
+<div class="modal-backdrop" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+  <div class="modal-card">
+    <h3 id="contactTitle">Kontak & Masukan</h3>
+    <p>Menemukan bug, format EXIF kamera tertentu yang belum terbaca, atau punya ide fitur konversi spasial tambahan? Sampaikan langsung melalui halaman Issues di repository GitHub kami:</p>
+    <p style="font-size:0.84rem;background:var(--surface);padding:10px 12px;border-radius:8px;border:1px solid var(--border);">
+      <a href="https://github.com/elisanggn/geokit-id/issues" target="_blank" rel="noopener noreferrer" style="color:var(--primary);font-weight:600;text-decoration:none;">github.com/elisanggn/geokit-id/issues ↗</a>
+    </p>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" id="btnCloseContact">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- LIGHTBOX ZOOM FOTO -->
+<div class="modal-backdrop" id="lightboxModal" role="dialog" aria-modal="true">
+  <div class="lightbox-card">
+    <div class="lightbox-head">
+      <span id="lightboxTitle">Pratinjau Foto</span>
+      <button type="button" class="btn btn-outline btn-sm" id="btnCloseLightbox">Tutup ✕</button>
+    </div>
+    <img id="lightboxImg" src="" alt="Pratinjau foto geotag ukuran penuh" />
+    <div id="lightboxMeta" style="font-size: 0.8rem; color: var(--muted);"></div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('yearNow').textContent = String(new Date().getFullYear());
+
+  // Element refs
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const btnChoose = document.getElementById('btnChoose');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+  const alertBox = document.getElementById('alertBox');
+  const workspace = document.getElementById('workspace');
+  const pickBanner = document.getElementById('pickBanner');
+  const fileTableBody = document.getElementById('fileTableBody');
+  const summaryText = document.getElementById('summaryText');
+  const statTotal = document.getElementById('statTotal');
+  const statReady = document.getElementById('statReady');
+  const statEdited = document.getElementById('statEdited');
+  const statMissing = document.getElementById('statMissing');
+  const filterGroup = document.getElementById('filterGroup');
+  const sortSelect = document.getElementById('sortSelect');
+  const btnAutoNumber = document.getElementById('btnAutoNumber');
+
+  const outputFormatEl = document.getElementById('outputFormat');
+  const layerNameEl = document.getElementById('layerName');
+  const thumbSizeField = document.getElementById('thumbSizeField');
+  const thumbWidthEl = document.getElementById('thumbWidth');
+  const myMapsHelper = document.getElementById('myMapsHelper');
+  const urlPrefixInput = document.getElementById('urlPrefixInput');
+  const btnApplyPrefix = document.getElementById('btnApplyPrefix');
+  const btnClearUrls = document.getElementById('btnClearUrls');
+  const prefixStatus = document.getElementById('prefixStatus');
+  const btnExport = document.getElementById('btnExport');
+  const btnReset = document.getElementById('btnReset');
+  const btnFitAll = document.getElementById('btnFitAll');
+
+  // Modals
+  const myMapsModal = document.getElementById('myMapsModal');
+  const downloadedFileLabel = document.getElementById('downloadedFileLabel');
+  const csvHint = document.getElementById('csvHint');
+  const btnCloseMyMapsModal = document.getElementById('btnCloseMyMapsModal');
+
+  const manualCoordModal = document.getElementById('manualCoordModal');
+  const manualCoordSub = document.getElementById('manualCoordSub');
+  const manualLat = document.getElementById('manualLat');
+  const manualLon = document.getElementById('manualLon');
+  const manualCoordErr = document.getElementById('manualCoordErr');
+  const btnCloseManualModal = document.getElementById('btnCloseManualModal');
+  const btnSaveManualCoord = document.getElementById('btnSaveManualCoord');
+
+  const privacyModal = document.getElementById('privacyModal');
+  const contactModal = document.getElementById('contactModal');
+  const lightboxModal = document.getElementById('lightboxModal');
+  const lightboxTitle = document.getElementById('lightboxTitle');
+  const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxMeta = document.getElementById('lightboxMeta');
+
+  // State
+  let photoRecords = [];
+  let nextId = 1;
+  let currentFilter = 'all';
+  let currentSort = 'upload';
+  let pickingRecordId = null;
+  let manualEditRecordId = null;
+  let activeLightboxUrl = null;
+  let map = null;
+  let markerLayer = null;
+  const markerIndex = new Map();
+
+  function showAlert(msg, type = 'info') {
+    alertBox.textContent = msg;
+    alertBox.className = `alert show alert-${type}`;
+  }
+  function hideAlert() { alertBox.className = 'alert'; }
+
+  // Konversi WGS 84 (Lat, Lon) ke UTM (Easting, Northing, Zone) secara analitis
+  function latLonToUtm(lat, lon) {
+    if (typeof lat !== 'number' || typeof lon !== 'number' || Number.isNaN(lat) || Number.isNaN(lon)) {
+      return null;
+    }
+    if (lat < -80 || lat > 84) return null; // Di luar cakupan UTM standar
+
+    const a = 6378137.0;
+    const f = 1 / 298.257223563;
+    const e2 = 2 * f - f * f;
+    const ep2 = e2 / (1 - e2);
+    const k0 = 0.9996;
+
+    const zoneNum = Math.floor((lon + 180) / 6) + 1;
+    const lonOrigin = (zoneNum - 1) * 6 - 180 + 3;
+
+    const latRad = (lat * Math.PI) / 180;
+    const lonRad = (lon * Math.PI) / 180;
+    const lonOriginRad = (lonOrigin * Math.PI) / 180;
+
+    const sinLat = Math.sin(latRad);
+    const cosLat = Math.cos(latRad);
+    const tanLat = Math.tan(latRad);
+
+    const N = a / Math.sqrt(1 - e2 * sinLat * sinLat);
+    const T = tanLat * tanLat;
+    const C = ep2 * cosLat * cosLat;
+    const A = cosLat * (lonRad - lonOriginRad);
+
+    const e4 = e2 * e2;
+    const e6 = e4 * e2;
+    const M = a * (
+      (1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * latRad -
+      (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * Math.sin(2 * latRad) +
+      (15 * e4 / 256 + 45 * e6 / 1024) * Math.sin(4 * latRad) -
+      (35 * e6 / 3072) * Math.sin(6 * latRad)
+    );
+
+    const easting = k0 * N * (
+      A + (1 - T + C) * Math.pow(A, 3) / 6 +
+      (5 - 18 * T + T * T + 72 * C - 58 * ep2) * Math.pow(A, 5) / 120
+    ) + 500000.0;
+
+    let northing = k0 * (
+      M + N * tanLat * (
+        A * A / 2 +
+        (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24 +
+        (61 - 58 * T + T * T + 600 * C - 330 * ep2) * Math.pow(A, 6) / 720
+      )
+    );
+
+    const hemi = lat >= 0 ? 'N' : 'S';
+    if (lat < 0) northing += 10000000.0;
+
+    return {
+      zone: `${zoneNum}${hemi}`,
+      easting: Math.round(easting * 100) / 100,
+      northing: Math.round(northing * 100) / 100,
+      label: `${zoneNum}${hemi} ${Math.round(easting)}E ${Math.round(northing)}N`
+    };
+  }
+
+  // Inisialisasi Peta Leaflet (Basemap bebas blokir 403 file://)
+  function initMap() {
+    if (map) return;
+
+    const cartoVoyager = L.tileLayer(
+      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+      {
+        maxZoom: 20,
+        subdomains: 'abcd',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+      }
+    );
+
+    const esriStreet = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri'
+      }
+    );
+
+    const satelit = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom: 19,
+        attribution: 'Imagery &copy; Esri'
+      }
+    );
+
+    map = L.map('map', { layers: [cartoVoyager] }).setView([-2.5, 118.0], 5);
+    L.control.layers({
+      'Peta Jalan (CARTO)': cartoVoyager,
+      'Peta Jalan (Esri)': esriStreet,
+      'Citra Satelit (Esri)': satelit
+    }).addTo(map);
+
+    markerLayer = L.layerGroup().addTo(map);
+
+    map.on('click', (e) => {
+      if (pickingRecordId === null) return;
+      const rec = photoRecords.find((r) => r.id === pickingRecordId);
+      if (rec) {
+        rec.lat = e.latlng.lat;
+        rec.lon = e.latlng.lng;
+        rec.valid = true;
+        rec.edited = true;
+        rec.missingReason = '';
+      }
+      exitPickMode();
+      renderAll(false);
+      if (rec) openMarkerForRecord(rec.id, false);
+    });
+  }
+
+  function enterPickMode(recId) {
+    const rec = photoRecords.find((r) => r.id === recId);
+    if (!rec) return;
+    pickingRecordId = recId;
+    document.getElementById('map').classList.add('map-picking');
+    pickBanner.textContent = `Mode Pilih Lokasi Aktif: Klik titik lokasi di peta untuk foto "${rec.name}" (tekan Esc untuk batal).`;
+    pickBanner.className = 'alert show alert-pick';
+    document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function exitPickMode() {
+    pickingRecordId = null;
+    const mapEl = document.getElementById('map');
+    if (mapEl) mapEl.classList.remove('map-picking');
+    pickBanner.className = 'alert';
+  }
+
+  function openManualModal(recId) {
+    const rec = photoRecords.find((r) => r.id === recId);
+    if (!rec) return;
+    manualEditRecordId = recId;
+    manualCoordSub.textContent = `Ubah koordinat desimal (WGS 84) untuk "${rec.title}" (${rec.name}).`;
+    manualLat.value = rec.valid ? rec.lat.toFixed(7) : '';
+    manualLon.value = rec.valid ? rec.lon.toFixed(7) : '';
+    manualCoordErr.textContent = '';
+    manualCoordModal.classList.add('open');
+    manualLat.focus();
+  }
+
+  function closeManualModal() {
+    manualEditRecordId = null;
+    manualCoordModal.classList.remove('open');
+  }
+
+  btnCloseManualModal.addEventListener('click', closeManualModal);
+  manualCoordModal.addEventListener('click', (e) => { if (e.target === manualCoordModal) closeManualModal(); });
+  btnSaveManualCoord.addEventListener('click', () => {
+    const rec = photoRecords.find((r) => r.id === manualEditRecordId);
+    if (!rec) return;
+    const lat = parseFloat(manualLat.value);
+    const lon = parseFloat(manualLon.value);
+    if (Number.isNaN(lat) || Number.isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      manualCoordErr.textContent = 'Koordinat tidak valid. Latitude harus -90 s.d. 90 dan Longitude -180 s.d. 180.';
+      return;
+    }
+    if (Math.abs(lat) < 0.00001 && Math.abs(lon) < 0.00001) {
+      manualCoordErr.textContent = 'Koordinat 0, 0 berada di Null Island. Masukkan koordinat lokasi sebenarnya.';
+      return;
+    }
+    rec.lat = lat;
+    rec.lon = lon;
+    rec.valid = true;
+    rec.edited = true;
+    rec.missingReason = '';
+    closeManualModal();
+    renderAll(false);
+    openMarkerForRecord(rec.id, true);
+  });
+
+  // Escape & Modal Wiring
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      exitPickMode();
+      closeLightbox();
+      closeManualModal();
+      myMapsModal.classList.remove('open');
+      privacyModal.classList.remove('open');
+      contactModal.classList.remove('open');
+    }
+  });
+
+  document.getElementById('btnOpenPrivacy').addEventListener('click', () => privacyModal.classList.add('open'));
+  document.getElementById('btnClosePrivacy').addEventListener('click', () => privacyModal.classList.remove('open'));
+  privacyModal.addEventListener('click', (e) => { if (e.target === privacyModal) privacyModal.classList.remove('open'); });
+
+  document.getElementById('btnOpenContact').addEventListener('click', () => contactModal.classList.add('open'));
+  document.getElementById('btnCloseContact').addEventListener('click', () => contactModal.classList.remove('open'));
+  contactModal.addEventListener('click', (e) => { if (e.target === contactModal) contactModal.classList.remove('open'); });
+
+  btnCloseMyMapsModal.addEventListener('click', () => myMapsModal.classList.remove('open'));
+  myMapsModal.addEventListener('click', (e) => { if (e.target === myMapsModal) myMapsModal.classList.remove('open'); });
+
+  // Dropzone events
+  btnChoose.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+  dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length) handleFiles(e.target.files);
+    fileInput.value = '';
+  });
+
+  // Filter & Sort events
+  filterGroup.addEventListener('click', (e) => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    currentFilter = btn.dataset.filter;
+    filterGroup.querySelectorAll('.filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    renderTableOnly();
+  });
+
+  sortSelect.addEventListener('change', () => {
+    currentSort = sortSelect.value;
+    renderAll(false);
+  });
+
+  btnAutoNumber.addEventListener('click', () => {
+    const ordered = getOrderedRecords(photoRecords);
+    const padLen = Math.max(2, String(ordered.length).length);
+    ordered.forEach((rec, i) => {
+      rec.title = `Titik ${String(i + 1).padStart(padLen, '0')}`;
+    });
+    renderAll(false);
+  });
+
+  // Format selector UI
+  outputFormatEl.addEventListener('change', () => {
+    const val = outputFormatEl.value;
+    thumbSizeField.style.display = val === 'kmz_earth' ? 'block' : 'none';
+    const isMyMaps = val === 'mymaps_kml' || val === 'mymaps_csv';
+    myMapsHelper.style.display = isMyMaps ? 'block' : 'none';
+    btnExport.textContent =
+      val === 'mymaps_kml' ? 'Ekspor & Buka Google My Maps' :
+      val === 'mymaps_csv' ? 'Ekspor CSV & Panduan My Maps' :
+      val === 'kmz_earth' ? 'Download KMZ (Google Earth Pro)' :
+      'Download GeoJSON (.geojson)';
+  });
+
+  btnApplyPrefix.addEventListener('click', () => {
+    const raw = urlPrefixInput.value.trim();
+    if (!raw || !/^https?:\/\//i.test(raw)) {
+      prefixStatus.textContent = 'Masukkan URL valid yang diawali https:// atau http://';
+      prefixStatus.style.color = '#ca3351';
+      return;
+    }
+    const base = raw.replace(/\/+$/, '');
+    photoRecords.forEach((rec) => {
+      rec.publicUrl = `${base}/${encodeURIComponent(rec.name)}`;
+    });
+    prefixStatus.textContent = `URL foto publik diterapkan ke ${photoRecords.length} foto.`;
+    prefixStatus.style.color = '#007276';
+  });
+
+  btnClearUrls.addEventListener('click', () => {
+    urlPrefixInput.value = '';
+    photoRecords.forEach((rec) => { rec.publicUrl = ''; });
+    prefixStatus.textContent = 'Semua URL foto publik dikosongkan.';
+    prefixStatus.style.color = '#475569';
+  });
+
+  btnFitAll.addEventListener('click', () => fitMapBounds());
+
+  btnReset.addEventListener('click', () => {
+    exitPickMode();
+    photoRecords.forEach((r) => {
+      if (r.thumbUrl) URL.revokeObjectURL(r.thumbUrl);
+    });
+    photoRecords = [];
+    workspace.style.display = 'none';
+    prefixStatus.textContent = '';
+    hideAlert();
+    if (markerLayer) markerLayer.clearLayers();
+  });
+
+  // Lightbox
+  function openLightbox(rec) {
+    closeLightbox();
+    activeLightboxUrl = URL.createObjectURL(rec.blob);
+    lightboxImg.src = activeLightboxUrl;
+    lightboxTitle.textContent = `${rec.title} (${rec.name})`;
+    const utm = rec.valid ? latLonToUtm(rec.lat, rec.lon) : null;
+    const parts = [];
+    parts.push(rec.valid ? `Koordinat: ${rec.lat.toFixed(6)}, ${rec.lon.toFixed(6)}` : 'Belum ada koordinat valid');
+    if (utm) parts.push(`UTM: ${utm.label}`);
+    if (rec.alt !== null) parts.push(`Elevasi: ${rec.alt} m`);
+    if (rec.heading !== null) parts.push(`Arah: ${Math.round(rec.heading)}°`);
+    if (rec.dateStr) parts.push(`Waktu: ${rec.dateStr}`);
+    lightboxMeta.textContent = parts.join(' · ');
+    lightboxModal.classList.add('open');
+  }
+
+  function closeLightbox() {
+    lightboxModal.classList.remove('open');
+    lightboxImg.src = '';
+    if (activeLightboxUrl) {
+      URL.revokeObjectURL(activeLightboxUrl);
+      activeLightboxUrl = null;
+    }
+  }
+  document.getElementById('btnCloseLightbox').addEventListener('click', closeLightbox);
+  lightboxModal.addEventListener('click', (e) => { if (e.target === lightboxModal) closeLightbox(); });
+
+  // Resize helper untuk thumbnail preview & KMZ
+  function resizeBlobToJpeg(blob, maxWidth, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(blob);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+          (outBlob) => (outBlob ? resolve(outBlob) : reject(new Error('Gagal membuat thumbnail'))),
+          'image/jpeg',
+          quality
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Gagal memuat gambar'));
+      };
+      img.src = url;
+    });
+  }
+
+  // Parsing File Upload (JPEG + ZIP)
+  async function handleFiles(fileList) {
+    showAlert('Menyiapkan daftar file...', 'info');
+    progressWrap.classList.add('show');
+    progressBar.style.width = '5%';
+
+    const entries = [];
+    for (const file of Array.from(fileList)) {
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith('.zip')) {
+        try {
+          const zip = await JSZip.loadAsync(file);
+          for (const [relPath, entry] of Object.entries(zip.files)) {
+            if (!entry.dir && /\.(jpe?g)$/i.test(relPath) && !relPath.startsWith('__MACOSX')) {
+              const blob = await entry.async('blob');
+              entries.push({ name: relPath.split('/').pop(), blob });
+            }
+          }
+        } catch (err) {
+          console.error('Gagal membaca arsip ZIP:', err);
+        }
+      } else if (/\.(jpe?g)$/i.test(lower) || file.type === 'image/jpeg') {
+        entries.push({ name: file.name, blob: file });
+      }
+    }
+
+    if (entries.length === 0) {
+      progressWrap.classList.remove('show');
+      progressBar.style.width = '0%';
+      showAlert('Tidak ditemukan file .JPG / .JPEG yang valid.', 'warn');
+      return;
+    }
+
+    let processed = 0;
+    for (const item of entries) {
+      let thumbUrl = '';
+      try {
+        const thumbBlob = await resizeBlobToJpeg(item.blob, 360, 0.78);
+        thumbUrl = URL.createObjectURL(thumbBlob);
+      } catch {
+        thumbUrl = URL.createObjectURL(item.blob);
+      }
+
+      let lat = null, lon = null, alt = null, heading = null, dateStr = '', dateMs = null;
+      let missingReason = 'no_tag';
+
+      try {
+        const exif = await exifr.parse(item.blob, { gps: true, exif: true });
+        if (exif) {
+          if (typeof exif.latitude === 'number') lat = exif.latitude;
+          if (typeof exif.longitude === 'number') lon = exif.longitude;
+          if (typeof exif.GPSAltitude === 'number' && !Number.isNaN(exif.GPSAltitude)) {
+            alt = Number(exif.GPSAltitude.toFixed(1));
+          }
+          if (typeof exif.GPSImgDirection === 'number' && !Number.isNaN(exif.GPSImgDirection)) {
+            heading = exif.GPSImgDirection;
+          }
+          const rawDate = exif.DateTimeOriginal || exif.CreateDate || null;
+          if (rawDate instanceof Date && !Number.isNaN(rawDate.getTime())) {
+            dateMs = rawDate.getTime();
+            dateStr = rawDate.toISOString().replace('T', ' ').slice(0, 19);
+          }
+        }
+      } catch (err) {
+        console.warn('EXIF error pada', item.name, err);
+      }
+
+      let isValid = false;
+      if (lat !== null && lon !== null) {
+        if (Number.isNaN(lat) || Number.isNaN(lon)) {
+          missingReason = 'invalid_nan';
+        } else if (Math.abs(lat) < 0.00001 && Math.abs(lon) < 0.00001) {
+          missingReason = 'zero_gps';
+        } else if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+          isValid = true;
+          missingReason = '';
+        } else {
+          missingReason = 'out_of_range';
+        }
+      }
+
+      photoRecords.push({
+        id: nextId++,
+        uploadOrder: photoRecords.length + 1,
+        name: item.name,
+        title: item.name.replace(/\.[^/.]+$/, ''),
+        note: '',
+        publicUrl: urlPrefixInput.value.trim() && /^https?:\/\//i.test(urlPrefixInput.value.trim())
+          ? `${urlPrefixInput.value.trim().replace(/\/+$/, '')}/${encodeURIComponent(item.name)}`
+          : '',
+        blob: item.blob,
+        thumbUrl,
+        lat: isValid ? lat : null,
+        lon: isValid ? lon : null,
+        origLat: isValid ? lat : null,
+        origLon: isValid ? lon : null,
+        alt,
+        heading,
+        dateStr,
+        dateMs,
+        valid: isValid,
+        edited: false,
+        missingReason
+      });
+
+      processed++;
+      const pct = Math.round((processed / entries.length) * 100);
+      progressBar.style.width = `${pct}%`;
+      if (processed % 3 === 0 || processed === entries.length) {
+        showAlert(`Membaca EXIF foto ${processed}/${entries.length} secara lokal...`, 'info');
+      }
+    }
+
+    setTimeout(() => {
+      progressWrap.classList.remove('show');
+      progressBar.style.width = '0%';
+    }, 300);
+
+    workspace.style.display = 'block';
+    hideAlert();
+    initMap();
+    renderAll(true);
+  }
+
+  function getOrderedRecords(records) {
+    const arr = [...records];
+    if (currentSort === 'name_asc') {
+      arr.sort((a, b) => a.name.localeCompare(b.name, 'id', { numeric: true }));
+    } else if (currentSort === 'time_asc') {
+      arr.sort((a, b) => (a.dateMs ?? Infinity) - (b.dateMs ?? Infinity));
+    } else if (currentSort === 'time_desc') {
+      arr.sort((a, b) => (b.dateMs ?? -Infinity) - (a.dateMs ?? -Infinity));
+    } else {
+      arr.sort((a, b) => a.uploadOrder - b.uploadOrder);
+    }
+    return arr;
+  }
+
+  function buildPopupDom(rec) {
+    const wrap = document.createElement('div');
+    wrap.className = 'popup-card';
+
+    const img = document.createElement('img');
+    img.className = 'popup-img';
+    img.src = rec.thumbUrl;
+    img.alt = rec.title;
+    img.addEventListener('click', () => openLightbox(rec));
+    wrap.appendChild(img);
+
+    const title = document.createElement('div');
+    title.className = 'popup-title';
+    title.textContent = rec.title;
+    wrap.appendChild(title);
+
+    if (rec.note) {
+      const note = document.createElement('div');
+      note.className = 'popup-note';
+      note.textContent = rec.note;
+      wrap.appendChild(note);
+    }
+
+    const utm = rec.valid ? latLonToUtm(rec.lat, rec.lon) : null;
+    const meta = document.createElement('div');
+    meta.className = 'popup-meta';
+    const lines = [
+      `File: ${rec.name}`,
+      `Lat/Lon: ${rec.valid ? `${rec.lat.toFixed(6)}, ${rec.lon.toFixed(6)}` : '-'}`
+    ];
+    if (utm) lines.push(`UTM: ${utm.label}`);
+    if (rec.alt !== null) lines.push(`Elevasi: ${rec.alt} m`);
+    if (rec.heading !== null) lines.push(`Arah kamera: ${Math.round(rec.heading)}°`);
+    if (rec.dateStr) lines.push(`Waktu: ${rec.dateStr}`);
+    lines.push('Geser pin untuk mengoreksi lokasi.');
+    lines.forEach((line, i) => {
+      meta.appendChild(document.createTextNode(line));
+      if (i < lines.length - 1) meta.appendChild(document.createElement('br'));
+    });
+    wrap.appendChild(meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'popup-actions';
+
+    const btnZoom = document.createElement('button');
+    btnZoom.type = 'button';
+    btnZoom.className = 'btn btn-primary btn-sm';
+    btnZoom.textContent = 'Perbesar Foto';
+    btnZoom.addEventListener('click', () => openLightbox(rec));
+    actions.appendChild(btnZoom);
+
+    if (rec.edited && rec.origLat !== null && rec.origLon !== null) {
+      const btnRevert = document.createElement('button');
+      btnRevert.type = 'button';
+      btnRevert.className = 'btn btn-outline btn-sm';
+      btnRevert.textContent = 'Reset EXIF';
+      btnRevert.addEventListener('click', () => {
+        rec.lat = rec.origLat;
+        rec.lon = rec.origLon;
+        rec.edited = false;
+        renderAll(false);
+        openMarkerForRecord(rec.id, false);
+      });
+      actions.appendChild(btnRevert);
+    }
+
+    wrap.appendChild(actions);
+    return wrap;
+  }
+
+  function renderMarkers() {
+    if (!markerLayer) return;
+    markerLayer.clearLayers();
+    markerIndex.clear();
+
+    const ordered = getOrderedRecords(photoRecords);
+    ordered.forEach((rec, idx) => {
+      if (!rec.valid) return;
+      const numLabel = idx + 1;
+      const icon = L.divIcon({
+        className: '',
+        html: `<div class="pin-marker ${rec.edited ? 'edited' : ''}">${numLabel}</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        popupAnchor: [0, -14]
+      });
+
+      const marker = L.marker([rec.lat, rec.lon], { icon, draggable: true });
+      marker.bindPopup(() => buildPopupDom(rec), { maxWidth: 270 });
+      marker.on('dragend', (ev) => {
+        const pos = ev.target.getLatLng();
+        rec.lat = pos.lat;
+        rec.lon = pos.lng;
+        rec.edited = true;
+        marker.setIcon(L.divIcon({
+          className: '',
+          html: `<div class="pin-marker edited">${numLabel}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+          popupAnchor: [0, -14]
+        }));
+        updateStats();
+        renderTableOnly();
+      });
+
+      marker.addTo(markerLayer);
+      markerIndex.set(rec.id, marker);
+    });
+  }
+
+  function fitMapBounds() {
+    if (!map) return;
+    const pts = photoRecords.filter((r) => r.valid).map((r) => [r.lat, r.lon]);
+    setTimeout(() => {
+      map.invalidateSize();
+      if (pts.length > 0) {
+        map.fitBounds(pts, { padding: [36, 36], maxZoom: 18 });
+      }
+    }, 60);
+  }
+
+  function openMarkerForRecord(recId, fly = true) {
+    const marker = markerIndex.get(recId);
+    if (!marker || !map) return;
+    const latLng = marker.getLatLng();
+    if (fly) {
+      map.flyTo(latLng, Math.max(map.getZoom(), 17), { duration: 0.4 });
+      setTimeout(() => marker.openPopup(), 420);
+    } else {
+      marker.openPopup();
+    }
+    document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function updateStats() {
+    const total = photoRecords.length;
+    const ready = photoRecords.filter((r) => r.valid).length;
+    const edited = photoRecords.filter((r) => r.valid && r.edited).length;
+    const missing = total - ready;
+
+    statTotal.textContent = String(total);
+    statReady.textContent = String(ready);
+    statEdited.textContent = String(edited);
+    statMissing.textContent = String(missing);
+    summaryText.textContent = `Total: ${total} · Siap ekspor: ${ready} · Perlu koordinat: ${missing}`;
+    btnExport.disabled = ready === 0;
+  }
+
+  function renderTableOnly() {
+    fileTableBody.innerHTML = '';
+    const ordered = getOrderedRecords(photoRecords);
+
+    let shown = 0;
+    ordered.forEach((rec, idx) => {
+      if (currentFilter === 'valid' && !rec.valid) return;
+      if (currentFilter === 'missing' && rec.valid) return;
+      shown++;
+
+      const tr = document.createElement('tr');
+
+      const tdNo = document.createElement('td');
+      tdNo.textContent = String(idx + 1);
+      tr.appendChild(tdNo);
+
+      const tdThumb = document.createElement('td');
+      const img = document.createElement('img');
+      img.className = 'thumb-img';
+      img.src = rec.thumbUrl;
+      img.alt = rec.name;
+      img.title = 'Klik untuk perbesar foto';
+      img.addEventListener('click', () => openLightbox(rec));
+      tdThumb.appendChild(img);
+      tr.appendChild(tdThumb);
+
+      const tdTitle = document.createElement('td');
+      const inTitle = document.createElement('input');
+      inTitle.type = 'text';
+      inTitle.className = 'tbl-input';
+      inTitle.value = rec.title;
+      inTitle.addEventListener('input', () => { rec.title = inTitle.value; });
+      tdTitle.appendChild(inTitle);
+      const subName = document.createElement('div');
+      subName.className = 'sub-meta';
+      subName.textContent = rec.dateStr ? `${rec.name} · ${rec.dateStr}` : rec.name;
+      tdTitle.appendChild(subName);
+      tr.appendChild(tdTitle);
+
+      const tdNote = document.createElement('td');
+      const inNote = document.createElement('input');
+      inNote.type = 'text';
+      inNote.className = 'tbl-input';
+      inNote.placeholder = 'Tambah catatan / kondisi lapangan...';
+      inNote.value = rec.note;
+      inNote.addEventListener('input', () => { rec.note = inNote.value; });
+      tdNote.appendChild(inNote);
+      tr.appendChild(tdNote);
+
+      const tdStatus = document.createElement('td');
+      const pill = document.createElement('span');
+      if (!rec.valid) {
+        pill.className = 'pill pill-err';
+        pill.textContent = rec.missingReason === 'zero_gps'
+          ? 'GPS 0,0'
+          : rec.missingReason === 'invalid_nan'
+            ? 'GPS Rusak'
+            : 'Tanpa GPS';
+      } else if (rec.edited) {
+        pill.className = 'pill pill-edited';
+        pill.textContent = 'Diedit / Manual';
+      } else {
+        pill.className = 'pill pill-ok';
+        pill.textContent = 'GPS Valid';
+      }
+      tdStatus.appendChild(pill);
+
+      if (rec.valid) {
+        const coordDiv = document.createElement('div');
+        coordDiv.className = 'sub-meta';
+        coordDiv.textContent = `${rec.lat.toFixed(5)}, ${rec.lon.toFixed(5)}`;
+        tdStatus.appendChild(coordDiv);
+
+        const utm = latLonToUtm(rec.lat, rec.lon);
+        if (utm) {
+          const utmDiv = document.createElement('div');
+          utmDiv.className = 'sub-meta';
+          utmDiv.textContent = `UTM: ${utm.label}`;
+          tdStatus.appendChild(utmDiv);
+        }
+      }
+      tr.appendChild(tdStatus);
+
+      const tdAct = document.createElement('td');
+      const actWrap = document.createElement('div');
+      actWrap.className = 'row-actions';
+
+      if (rec.valid) {
+        const btnLoc = document.createElement('button');
+        btnLoc.type = 'button';
+        btnLoc.className = 'btn btn-outline btn-sm';
+        btnLoc.textContent = 'Lihat';
+        btnLoc.addEventListener('click', () => openMarkerForRecord(rec.id, true));
+        actWrap.appendChild(btnLoc);
+      } else {
+        const btnPin = document.createElement('button');
+        btnPin.type = 'button';
+        btnPin.className = 'btn btn-primary btn-sm';
+        btnPin.textContent = 'Set di Peta';
+        btnPin.addEventListener('click', () => enterPickMode(rec.id));
+        actWrap.appendChild(btnPin);
+      }
+
+      const btnManual = document.createElement('button');
+      btnManual.type = 'button';
+      btnManual.className = 'btn btn-outline btn-sm';
+      btnManual.textContent = 'Input';
+      btnManual.title = 'Ketik koordinat Latitude/Longitude manual';
+      btnManual.addEventListener('click', () => openManualModal(rec.id));
+      actWrap.appendChild(btnManual);
+
+      const btnDel = document.createElement('button');
+      btnDel.type = 'button';
+      btnDel.className = 'btn btn-danger-ghost btn-sm';
+      btnDel.textContent = 'Hapus';
+      btnDel.addEventListener('click', () => {
+        if (pickingRecordId === rec.id) exitPickMode();
+        if (rec.thumbUrl) URL.revokeObjectURL(rec.thumbUrl);
+        photoRecords = photoRecords.filter((r) => r.id !== rec.id);
+        renderAll(false);
+      });
+      actWrap.appendChild(btnDel);
+
+      tdAct.appendChild(actWrap);
+      tr.appendChild(tdAct);
+
+      fileTableBody.appendChild(tr);
+    });
+
+    if (shown === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.style.textAlign = 'center';
+      td.style.padding = '20px';
+      td.style.color = '#64748b';
+      td.textContent = 'Tidak ada foto pada filter ini.';
+      tr.appendChild(td);
+      fileTableBody.appendChild(tr);
+    }
+  }
+
+  function renderAll(shouldFit = false) {
+    renderMarkers();
+    updateStats();
+    renderTableOnly();
+    if (shouldFit) fitMapBounds();
+    else if (map) setTimeout(() => map.invalidateSize(), 40);
+  }
+
+  // Sanitasi XML / HTML / CDATA
+  function escapeXml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = String(str || '');
+    return div.innerHTML;
+  }
+  function safeCdata(str) {
+    return String(str || '').replace(/\]\]>/g, ']]]]><![CDATA[>');
+  }
+  function isPublicHttpUrl(url) {
+    return /^https?:\/\/.+/i.test(String(url || '').trim());
+  }
+
+  function buildKml(validRecords, mode, embedPaths = null) {
+    const folderName = escapeXml(layerNameEl.value.trim() || 'Survei Foto Lapangan');
+    const placemarks = validRecords.map((rec, idx) => {
+      const title = escapeXml(rec.title.trim() || rec.name);
+      const altVal = rec.alt !== null ? rec.alt : 0;
+      const utm = latLonToUtm(rec.lat, rec.lon);
+
+      const descParts = [];
+      if (mode === 'kmz_earth' && embedPaths && embedPaths[idx]) {
+        descParts.push(`<img src="${embedPaths[idx]}" width="320" /><br/>`);
+      } else if (mode === 'mymaps_kml' && isPublicHttpUrl(rec.publicUrl)) {
+        descParts.push(`<img src="${escapeXml(rec.publicUrl.trim())}" width="320" /><br/>`);
+      }
+
+      if (rec.note.trim()) descParts.push(`<b>Catatan:</b> ${escapeHtml(rec.note.trim())}<br/>`);
+      descParts.push(`<b>File:</b> ${escapeHtml(rec.name)}<br/>`);
+      descParts.push(`<b>Koordinat:</b> ${rec.lat.toFixed(6)}, ${rec.lon.toFixed(6)}`);
+      if (utm) descParts.push(`<br/><b>UTM:</b> ${escapeHtml(utm.label)}`);
+      if (rec.alt !== null) descParts.push(`<br/><b>Elevasi:</b> ${rec.alt} m`);
+      if (rec.heading !== null) descParts.push(`<br/><b>Arah Kamera:</b> ${Math.round(rec.heading)}°`);
+      if (rec.dateStr) descParts.push(`<br/><b>Waktu:</b> ${escapeHtml(rec.dateStr)}`);
+      descParts.push(`<br/><b>Status Koordinat:</b> ${rec.edited ? 'Manual / Dikoreksi' : 'EXIF GPS Asli'}`);
+
+      const mediaData = (mode === 'mymaps_kml' && isPublicHttpUrl(rec.publicUrl))
+        ? `\n        <Data name="gx_media_links"><value>${escapeXml(rec.publicUrl.trim())}</value></Data>`
+        : '';
+
+      return `    <Placemark>
+      <name>${title}</name>
+      <styleUrl>#surveyPin</styleUrl>
+      <description><![CDATA[${safeCdata(descParts.join(''))}]]></description>
+      <ExtendedData>
+        <Data name="no"><value>${idx + 1}</value></Data>
+        <Data name="catatan"><value>${escapeXml(rec.note.trim())}</value></Data>
+        <Data name="file_name"><value>${escapeXml(rec.name)}</value></Data>
+        <Data name="latitude"><value>${rec.lat.toFixed(7)}</value></Data>
+        <Data name="longitude"><value>${rec.lon.toFixed(7)}</value></Data>
+        <Data name="utm"><value>${escapeXml(utm ? utm.label : '')}</value></Data>
+        <Data name="altitude_m"><value>${rec.alt !== null ? rec.alt : ''}</value></Data>
+        <Data name="heading_deg"><value>${rec.heading !== null ? Math.round(rec.heading) : ''}</value></Data>
+        <Data name="timestamp"><value>${escapeXml(rec.dateStr)}</value></Data>
+        <Data name="status_koordinat"><value>${rec.edited ? 'Manual/Diedit' : 'EXIF Asli'}</value></Data>${mediaData}
+      </ExtendedData>
+      <Point>
+        <coordinates>${rec.lon.toFixed(7)},${rec.lat.toFixed(7)},${altVal}</coordinates>
+      </Point>
+    </Placemark>`;
+    }).join('\n');
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+  <Document>
+    <name>${folderName}</name>
+    <Style id="surveyPin">
+      <IconStyle>
+        <color>ff767200</color>
+        <scale>1.1</scale>
+        <Icon>
+          <href>https://maps.google.com/mapfiles/kml/paddle/wht-circle.png</href>
+        </Icon>
+      </IconStyle>
+    </Style>
+    <Folder>
+      <name>${folderName}</name>
+${placemarks}
+    </Folder>
+  </Document>
+</kml>`;
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  btnExport.addEventListener('click', async () => {
+    const validRecords = getOrderedRecords(photoRecords).filter((r) => r.valid);
+    if (validRecords.length === 0) return;
+
+    const mode = outputFormatEl.value;
+    const baseName = (layerNameEl.value.trim() || 'survei_foto')
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'survei_foto';
+
+    btnExport.disabled = true;
+    const oldLabel = btnExport.textContent;
+    btnExport.textContent = 'Menyiapkan file...';
+
+    try {
+      if (mode === 'mymaps_kml') {
+        const filename = `${baseName}_mymaps.kml`;
+        const kml = buildKml(validRecords, 'mymaps_kml');
+        triggerDownload(new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' }), filename);
+        downloadedFileLabel.textContent = filename;
+        csvHint.textContent = '';
+        myMapsModal.classList.add('open');
+      } else if (mode === 'mymaps_csv') {
+        const filename = `${baseName}_mymaps.csv`;
+        const rows = [[
+          'no', 'nama_titik', 'catatan', 'file_name',
+          'latitude', 'longitude', 'utm_zone', 'utm_easting', 'utm_northing',
+          'altitude_m', 'heading_deg', 'timestamp', 'status_koordinat', 'foto_url'
+        ]];
+        validRecords.forEach((rec, i) => {
+          const utm = latLonToUtm(rec.lat, rec.lon);
+          rows.push([
+            i + 1,
+            rec.title.trim() || rec.name,
+            rec.note.trim(),
+            rec.name,
+            rec.lat.toFixed(7),
+            rec.lon.toFixed(7),
+            utm ? utm.zone : '',
+            utm ? utm.easting.toFixed(2) : '',
+            utm ? utm.northing.toFixed(2) : '',
+            rec.alt !== null ? rec.alt : '',
+            rec.heading !== null ? Math.round(rec.heading) : '',
+            rec.dateStr || '',
+            rec.edited ? 'Manual/Diedit' : 'EXIF Asli',
+            isPublicHttpUrl(rec.publicUrl) ? rec.publicUrl.trim() : ''
+          ]);
+        });
+        const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+        triggerDownload(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }), filename);
+        downloadedFileLabel.textContent = filename;
+        csvHint.textContent = ' Saat diminta memilih kolom lokasi di My Maps, centang latitude & longitude, lalu pilih nama_titik sebagai judul penanda.';
+        myMapsModal.classList.add('open');
+      } else if (mode === 'kmz_earth') {
+        const zip = new JSZip();
+        const maxW = parseInt(thumbWidthEl.value, 10) || 800;
+        const imgPaths = [];
+        for (let i = 0; i < validRecords.length; i++) {
+          const thumbBlob = await resizeBlobToJpeg(validRecords[i].blob, maxW, 0.82);
+          const relPath = `files/img_${String(i + 1).padStart(3, '0')}.jpg`;
+          zip.file(relPath, thumbBlob);
+          imgPaths.push(relPath);
+        }
+        zip.file('doc.kml', buildKml(validRecords, 'kmz_earth', imgPaths));
+        const kmzBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+        triggerDownload(kmzBlob, `${baseName}_google_earth.kmz`);
+      } else if (mode === 'geojson') {
+        const fc = {
+          type: 'FeatureCollection',
+          features: validRecords.map((rec, i) => {
+            const utm = latLonToUtm(rec.lat, rec.lon);
+            return {
+              type: 'Feature',
+              properties: {
+                no: i + 1,
+                name: rec.title.trim() || rec.name,
+                catatan: rec.note.trim(),
+                file_name: rec.name,
+                utm_zone: utm ? utm.zone : null,
+                utm_easting: utm ? utm.easting : null,
+                utm_northing: utm ? utm.northing : null,
+                altitude_m: rec.alt,
+                heading_deg: rec.heading !== null ? Math.round(rec.heading) : null,
+                timestamp: rec.dateStr || null,
+                status_koordinat: rec.edited ? 'Manual/Diedit' : 'EXIF Asli',
+                foto_url: isPublicHttpUrl(rec.publicUrl) ? rec.publicUrl.trim() : null
+              },
+              geometry: {
+                type: 'Point',
+                coordinates: rec.alt !== null ? [rec.lon, rec.lat, rec.alt] : [rec.lon, rec.lat]
+              }
+            };
+          })
+        };
+        triggerDownload(new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json' }), `${baseName}.geojson`);
+      }
+    } catch (err) {
+      showAlert('Gagal membuat file ekspor. Coba kurangi ukuran thumbnail atau jumlah foto.', 'warn');
+      console.error(err);
+    } finally {
+      btnExport.disabled = photoRecords.filter((r) => r.valid).length === 0;
+      btnExport.textContent = oldLabel;
+    }
+  });
+</script>
+</body>
+</html>
